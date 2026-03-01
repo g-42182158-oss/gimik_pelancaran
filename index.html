@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <title>SISTEM AKSES GIMIK</title>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; font-family: 'Courier New', monospace; }
+        canvas { position: fixed; top: 0; left: 0; z-index: 1; }
+        
+        #ui { position: relative; z-index: 10; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .box { border: 2px solid #0f0; padding: 40px; background: rgba(0,20,0,0.9); text-align: center; color: #0f0; box-shadow: 0 0 20px #0f0; border-radius: 15px; }
+        
+        input { background: #000; border: 1px solid #0f0; color: #0f0; padding: 15px; font-size: 1.5rem; text-align: center; width: 80%; margin-bottom: 20px; outline: none; }
+        
+        button { background: #0f0; color: #000; border: none; padding: 15px 40px; font-weight: bold; cursor: pointer; font-size: 1.2rem; transition: 0.3s; text-transform: uppercase; }
+        button:hover { background: #fff; box-shadow: 0 0 30px #fff; }
+
+        #overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 100; flex-direction: column; justify-content: center; align-items: center; color: #0f0; }
+        .line { width: 100%; height: 6px; background: #0f0; position: absolute; box-shadow: 0 0 25px #0f0; animation: scan 0.7s infinite linear; }
+        @keyframes scan { from { top: 0; } to { top: 100%; } }
+
+        .glitch { font-size: 4rem; font-weight: bold; color: #fff; text-shadow: 3px 3px #f00, -3px -3px #00f; animation: shake 0.1s infinite; }
+        @keyframes shake { 0% { transform: translate(0); } 50% { transform: translate(-5px, 5px); } 100% { transform: translate(5px, -5px); } }
+
+        #vidCont { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 1000; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrixCanvas"></canvas>
+
+    <div id="ui">
+        <div class="box">
+            <h1 style="letter-spacing: 5px;">PENGESAHAN BIOMETRIK</h1>
+            <input type="text" id="nama" placeholder="NAMA VIP / PEMIMPIN">
+            <br>
+            <button onclick="mulaGimik()">AKTIFKAN AKSES</button>
+        </div>
+    </div>
+
+    <div id="overlay">
+        <div class="line"></div>
+        <h2 id="status">MENGIMBAS...</h2>
+        <div id="vipName" class="glitch" style="display:none;"></div>
+        <h1 id="accessGranted" style="display:none; font-size: 5rem; color: #0f0; text-shadow: 0 0 30px #0f0;">AKSES DIBERI</h1>
+    </div>
+
+    <div id="vidCont">
+        <video id="vid" playsinline preload="auto">
+            <source src="video_gimik.mp4.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <audio id="bgMusic">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3" type="audio/mp3">
+    </audio>
+
+    <script>
+        // Matrix Background
+        const c = document.getElementById('matrixCanvas');
+        const x = c.getContext('2d');
+        c.height = window.innerHeight; c.width = window.innerWidth;
+        const d = Array(Math.floor(c.width/20)).fill(1);
+        function draw() {
+            x.fillStyle = "rgba(0,0,0,0.05)"; x.fillRect(0,0,c.width,c.height);
+            x.fillStyle = "#0f0"; x.font = "20px monospace";
+            d.forEach((y, i) => {
+                x.fillText(Math.floor(Math.random()*2), i*20, y*20);
+                if (y*20 > c.height && Math.random() > 0.975) d[i] = 0;
+                drops[i] = y + 1;
+                d[i]++;
+            });
+        }
+        setInterval(draw, 35);
+
+        function mulaGimik() {
+            const inputNama = document.getElementById('nama').value;
+            if(!inputNama) return alert("Sila masukkan nama!");
+
+            const v = document.getElementById('vid');
+            const music = document.getElementById('bgMusic');
+            const overlay = document.getElementById('overlay');
+            const vipDisplay = document.getElementById('vipName');
+            const accessText = document.getElementById('accessGranted');
+
+            // 1. Mula Muzik & Pre-load Video
+            music.play();
+            v.load();
+            document.getElementById('ui').style.display = 'none';
+            overlay.style.display = 'flex';
+
+            // 1 saat: Tunjukkan Nama (Gegaran/Glitch)
+            setTimeout(() => {
+                document.getElementById('status').innerText = "IDENTITI DIKENALPASTI:";
+                vipDisplay.innerText = inputNama.toUpperCase();
+                vipDisplay.style.display = 'block';
+            }, 1000);
+
+            // 2 saat: Tunjukkan AKSES DIBERI
+            setTimeout(() => {
+                vipDisplay.style.display = 'none';
+                document.getElementById('status').style.display = 'none';
+                accessText.style.display = 'block';
+            }, 2000);
+
+            // TEPAT 3 saat: Berhenti Muzik & Terus Masuk Video
+            setTimeout(() => {
+                music.pause();
+                music.currentTime = 0;
+                overlay.style.display = 'none';
+                document.getElementById('vidCont').style.display = 'block';
+                
+                // Autoplay paksaan (tanpa klik)
+                const playPromise = v.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => {
+                        // Jika browser sekat suara, main secara Mute supaya visual tetap keluar
+                        v.muted = true;
+                        v.play();
+                    });
+                }
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
